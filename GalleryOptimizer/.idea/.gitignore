@@ -1,0 +1,18 @@
+# IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Maven
+target/
+dependency-reduced-pom.xml
+buildNumber.properties
+
+# Git
+.DS_Store
+Thumbs.db
+
+# Локальные конфиги (если есть)
+local.properties
+application-local.yml

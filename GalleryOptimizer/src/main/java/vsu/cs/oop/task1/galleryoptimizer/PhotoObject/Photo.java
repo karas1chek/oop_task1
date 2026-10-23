@@ -2,6 +2,7 @@ package vsu.cs.oop.task1.galleryoptimizer.PhotoObject;
 
 import javafx.scene.image.Image;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Photo {
@@ -15,8 +16,8 @@ public class Photo {
         this.path = path;
         img =new Image(String.valueOf(path));
     }
-    public void photoWriter(){
 
+    public void photoWriter(){
 
     }
 

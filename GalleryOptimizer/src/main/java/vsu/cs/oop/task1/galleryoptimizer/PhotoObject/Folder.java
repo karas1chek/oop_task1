@@ -6,34 +6,33 @@ import java.util.List;
 import java.util.Set;
 
 public class Folder {
-    MetaData metadata;
     Path path;
     ArrayList<Photo> contains;
 
-    public Folder(Path path){
+    public Folder(Path path) {
         this.path = path;
         this.contains = new ArrayList<>();
     }
 
-    public Folder(){
+    public Folder() {
         this.path = null;
         this.contains = new ArrayList<>();
     }
 
-    public void add(Path path){
+    public void add(Path path) {
         Photo photo = new Photo(String.valueOf(path.getFileName()), path);
         this.contains.add(photo);
     }
 
-    public void add(Photo photo){
+    public void add(Photo photo) {
         this.contains.add(photo);
     }
 
-    public void delete(Photo photo){
+    public void delete(Photo photo) {
         this.contains.remove(photo);
     }
 
-    public ArrayList<Photo> getContains(){
+    public ArrayList<Photo> getContains() {
         return contains;
     }
 
@@ -41,24 +40,29 @@ public class Folder {
         return path;
     }
 
-    public MetaData getMetadata() {
-        return metadata;
+    public List<List<Photo>> findSimilarPhotos() {
+        return ImageComparator.findSimilarPhotos(contains);
     }
 
-    public void setMetadata(MetaData metadata) {
-        this.metadata = metadata;
-    }
+    public List<Photo> filterByTags(Set<CATEGORIES> selectedCategories) {
+        if (selectedCategories.isEmpty()) {
+            return contains;
+        }
 
-    public List<Photo> filterByTags(Set<CATEGORIES> selectedCategories, Set<WEATHER> selectedWeather) {
         List<Photo> filtered = new ArrayList<>();
 
         for (Photo photo : contains) {
-            boolean matchesCategories = selectedCategories.isEmpty() ||
-                    photo.getCategories().containsAll(selectedCategories);
-            boolean matchesWeather = selectedWeather.isEmpty() ||
-                    photo.getWeather().containsAll(selectedWeather);
+            Set<CATEGORIES> photoCategories = photo.getCategories();
 
-            if (matchesCategories && matchesWeather) {
+            boolean hasMatch = false;
+            for (CATEGORIES category : selectedCategories) {
+                if (photoCategories.contains(category)) {
+                    hasMatch = true;
+                    break;
+                }
+            }
+
+            if (hasMatch) {
                 filtered.add(photo);
             }
         }

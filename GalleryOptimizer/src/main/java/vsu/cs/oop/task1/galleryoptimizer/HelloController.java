@@ -1,10 +1,15 @@
 package vsu.cs.oop.task1.galleryoptimizer;
 
 import javafx.animation.ScaleTransition;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.scene.CacheHint;
+import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -13,90 +18,216 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.AIshka;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.CATEGORIES;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Folder;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Photo;
-import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.WEATHER;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class HelloController {
 
-    @FXML
-    private Label welcomeText;
+    private static final String MODEL_PATH = "models/yolov8n.onnx";
+    private static final String LABELS_PATH = "models/coco_labels.json";
+    private static final double HOVER_SCALE = 1.15;
+    private static final double MIN_ZOOM = 1.0;
+    private static final double MAX_ZOOM = 5.0;
+    private static final String THUMB_STYLE =
+            "-fx-border-color: #cccccc; -fx-border-width: 2; -fx-border-radius: 5; -fx-background-color: white;";
+    private static final String THUMB_HOVER_STYLE =
+            "-fx-border-color: #0078d7; -fx-border-width: 3; -fx-border-radius: 5; -fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 15, 0, 0, 0);";
+    private static final String DARK_STYLE = "-fx-background-color: #222222;";
+    private static final String INFO_STYLE =
+            "-fx-text-fill: white; -fx-background-color: #333333; -fx-padding: 10; -fx-font-size: 13px;";
+    private static final String ROOT_STYLE = "-fx-background-color: #333333;";
 
-    @FXML
-    private TextField pathTextField;
+    @FXML private Label welcomeText;
+    @FXML private TextField pathTextField;
+    @FXML private FlowPane galleryContainer;
 
-    @FXML
-    private FlowPane galleryContainer;
+    @FXML private CheckBox animalCheck;
+    @FXML private CheckBox naturmortCheck;
+    @FXML private CheckBox peopleCheck;
+    @FXML private CheckBox locationCheck;
 
-    @FXML
-    private CheckBox natureCheck;
-    @FXML
-    private CheckBox animalCheck;
-    @FXML
-    private CheckBox naturmortCheck;
-    @FXML
-    private CheckBox peopleCheck;
-    @FXML
-    private CheckBox locationCheck;
-
-    @FXML
-    private CheckBox rainyCheck;
-    @FXML
-    private CheckBox sunnyCheck;
-    @FXML
-    private CheckBox darkCheck;
-    @FXML
-    private CheckBox calmCheck;
-    @FXML
-    private CheckBox warmCheck;
-
-    private Obrabotchik obrabotchik = new Obrabotchik();
+    private final Obrabotchik obrabotchik = new Obrabotchik();
     private Folder mainfolder;
+    private double zoom = 1.0;
 
     @FXML
-    private void onHelloButtonClick() {
-        welcomeText.setText("Добро пожаловать! Нажмите 'Загрузить' для теста.");
+    private void initialize() {
+        setFilterDisabled(true);
     }
 
-    private void addFolderImagesToGallery() {
-        addPhotosToGallery(mainfolder.getContains());
-    }
+    @FXML
+    private void onBrowseButtonClick() {
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle("Выберите папку с фотографиями");
 
-    private void addPhotosToGallery(List<Photo> photos) {
-        galleryContainer.getChildren().clear();
-        for(Photo photo : photos){
-            addImageToGallery(photo);
+        String current = pathTextField.getText();
+        if (current != null && !current.isBlank()) {
+            File start = new File(current.trim());
+            if (start.isDirectory()) {
+                chooser.setInitialDirectory(start);
+            }
+        }
+
+        File chosen = chooser.showDialog(pathTextField.getScene().getWindow());
+        if (chosen != null) {
+            pathTextField.setText(chosen.getAbsolutePath());
+            onLoadButtonClick();
         }
     }
 
     @FXML
     private void onLoadButtonClick() {
-        String path = pathTextField.getText();
-
-        if (path == null || path.trim().isEmpty()) {
-            welcomeText.setText("загрузка из: путь не указан");
+        String rawPath = pathTextField.getText();
+        if (rawPath == null || rawPath.trim().isEmpty()) {
+            welcomeText.setText("Укажите путь к папке с фотографиями");
             return;
         }
 
-        welcomeText.setText("загрузка из: " + path);
+        galleryContainer.getChildren().clear();
+        setFilterDisabled(true);
+        welcomeText.setText("Чтение файлов...");
+
+        Folder folder;
         try {
-            mainfolder = obrabotchik.givePath(Path.of(path));
-            addFolderImagesToGallery();
+            folder = obrabotchik.givePath(Path.of(rawPath.trim()));
         } catch (Exception e) {
-            welcomeText.setText("загрузка из: ошибка пути");
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Ошибка");
-            alert.setHeaderText("Не удалось загрузить папку");
-            alert.setContentText("Проверьте правильность указанного пути.");
-            alert.showAndWait();
+            mainfolder = null;
+            welcomeText.setText("Не удалось открыть папку");
+            showError("Не удалось загрузить папку",
+                    "Проверьте правильность указанного пути:\n" + rawPath);
+            setFilterDisabled(false);
+            return;
+        }
+
+        mainfolder = folder;
+        List<Photo> photos = folder.getContains();
+
+        if (photos.isEmpty()) {
+            welcomeText.setText("В выбранной папке нет изображений");
+            setFilterDisabled(false);
+            return;
+        }
+
+        addPhotosToGallery(photos);
+        welcomeText.setText("Загружено: " + photos.size());
+
+        startAiAnalysis(photos);
+    }
+
+    private void startAiAnalysis(List<Photo> photos) {
+        if (!Files.exists(Paths.get(MODEL_PATH))) {
+            welcomeText.setText("Загружено: " + photos.size() + " — ИИ не найден");
+            setFilterDisabled(false);
+            return;
+        }
+
+        Thread aiThread = new Thread(() -> {
+            try {
+                AIshka.initialize(MODEL_PATH, LABELS_PATH);
+                int total = photos.size();
+                for (int i = 0; i < total; i++) {
+                    AIshka.classify(photos.get(i));
+                    int current = i + 1;
+                    Platform.runLater(() -> welcomeText.setText("Анализ: " + current + "/" + total));
+                }
+                Platform.runLater(() -> {
+                    welcomeText.setText("Готово: " + total);
+                    addPhotosToGallery(photos);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> welcomeText.setText("Загружено: " + photos.size() + " — ИИ недоступен"));
+            } finally {
+                Platform.runLater(() -> setFilterDisabled(false));
+            }
+        });
+        aiThread.setDaemon(true);
+        aiThread.start();
+    }
+
+    @FXML
+    private void onFindDuplicatesClick() {
+        if (mainfolder == null || mainfolder.getContains().isEmpty()) {
+            welcomeText.setText("Сначала загрузите фотографии!");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("duplicates-view.fxml"));
+            Parent root = loader.load();
+
+            DuplicatesController controller = loader.getController();
+
+            Stage stage = new Stage();
+            stage.setTitle("Поиск похожих фотографий");
+            stage.setScene(new Scene(root));
+            stage.show();
+
+            controller.setMainFolder(mainfolder);
+        } catch (Exception e) {
+            showError("Ошибка", "Не удалось открыть окно поиска похожих фотографий.");
+        }
+    }
+
+    @FXML
+    private void onDistributeClick() {
+        if (mainfolder == null || mainfolder.getContains().isEmpty()) {
+            welcomeText.setText("Сначала загрузите фотографии!");
+            return;
+        }
+
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle("Папка для фотографий по категориям");
+        chooser.setInitialDirectory(mainfolder.getPath().toFile());
+
+        File chosen = chooser.showDialog(pathTextField.getScene().getWindow());
+        if (chosen == null) return;
+
+        CheckBox copyCheck = new CheckBox("Копировать, не перемещать");
+        VBox confirmBox = new VBox(10,
+                new Label("Распределить " + mainfolder.getContains().size() + " фотографий по папкам?"),
+                copyCheck);
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Распределение");
+        confirm.setHeaderText(null);
+        confirm.getDialogPane().setContent(confirmBox);
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+
+        boolean copy = copyCheck.isSelected();
+        try {
+            int count = obrabotchik.distribute(mainfolder, chosen.toPath(), copy);
+            onLoadButtonClick();
+            welcomeText.setText((copy ? "Скопировано: " : "Перемещено: ") + count);
+        } catch (IOException e) {
+            showError("Ошибка", "Не удалось распределить фотографии.");
+        }
+    }
+
+    private void setFilterDisabled(boolean disabled) {
+        animalCheck.setDisable(disabled);
+        naturmortCheck.setDisable(disabled);
+        peopleCheck.setDisable(disabled);
+        locationCheck.setDisable(disabled);
+    }
+
+    private void addPhotosToGallery(List<Photo> photos) {
+        galleryContainer.getChildren().clear();
+        for (Photo photo : photos) {
+            addImageToGallery(photo);
         }
     }
 
@@ -104,22 +235,15 @@ public class HelloController {
     private void onFilterChange() {
         if (mainfolder == null) return;
 
-        Set<CATEGORIES> selectedCategories = new HashSet<>();
-        if (natureCheck.isSelected()) selectedCategories.add(CATEGORIES.NATURE);
-        if (animalCheck.isSelected()) selectedCategories.add(CATEGORIES.ANIMAL);
-        if (naturmortCheck.isSelected()) selectedCategories.add(CATEGORIES.NATURMORT);
-        if (peopleCheck.isSelected()) selectedCategories.add(CATEGORIES.PEOPLE);
-        if (locationCheck.isSelected()) selectedCategories.add(CATEGORIES.LOCATION);
+        Set<CATEGORIES> selected = new HashSet<>();
+        if (animalCheck.isSelected()) selected.add(CATEGORIES.ANIMAL);
+        if (naturmortCheck.isSelected()) selected.add(CATEGORIES.NATURMORT);
+        if (peopleCheck.isSelected()) selected.add(CATEGORIES.PEOPLE);
+        if (locationCheck.isSelected()) selected.add(CATEGORIES.LOCATION);
 
-        Set<WEATHER> selectedWeather = new HashSet<>();
-        if (rainyCheck.isSelected()) selectedWeather.add(WEATHER.RAINY);
-        if (sunnyCheck.isSelected()) selectedWeather.add(WEATHER.SUNNY);
-        if (darkCheck.isSelected()) selectedWeather.add(WEATHER.DARK);
-        if (calmCheck.isSelected()) selectedWeather.add(WEATHER.CALM);
-        if (warmCheck.isSelected()) selectedWeather.add(WEATHER.WARM);
-
-        List<Photo> filteredPhotos = mainfolder.filterByTags(selectedCategories, selectedWeather);
-        addPhotosToGallery(filteredPhotos);
+        List<Photo> filtered = mainfolder.filterByTags(selected);
+        addPhotosToGallery(filtered);
+        welcomeText.setText("Показано: " + filtered.size() + " / " + mainfolder.getContains().size());
     }
 
     private void addImageToGallery(Photo photo) {
@@ -131,82 +255,88 @@ public class HelloController {
             imageView.setFitHeight(150);
             imageView.setSmooth(true);
 
-            imageView.setCache(true);
-            imageView.setCacheHint(CacheHint.SPEED);
-
             StackPane wrapper = new StackPane(imageView);
-            wrapper.setStyle("-fx-border-color: #cccccc; -fx-border-width: 2; -fx-border-radius: 5;");
+            wrapper.setStyle(THUMB_STYLE);
+            StackPane.setMargin(wrapper, new Insets(8));
 
-            wrapper.setCache(true);
-            wrapper.setCacheHint(CacheHint.SPEED);
+            ScaleTransition enter = new ScaleTransition(Duration.millis(200), wrapper);
+            enter.setToX(HOVER_SCALE);
+            enter.setToY(HOVER_SCALE);
 
-            StackPane.setMargin(wrapper, new javafx.geometry.Insets(8));
-
-            ScaleTransition enterTransition = new ScaleTransition(Duration.millis(200), wrapper);
-            enterTransition.setToX(1.15);
-            enterTransition.setToY(1.15);
-
-            ScaleTransition exitTransition = new ScaleTransition(Duration.millis(200), wrapper);
-            exitTransition.setToX(1.0);
-            exitTransition.setToY(1.0);
+            ScaleTransition exit = new ScaleTransition(Duration.millis(200), wrapper);
+            exit.setToX(1.0);
+            exit.setToY(1.0);
 
             wrapper.setOnMouseEntered(event -> {
-                wrapper.setStyle("-fx-border-color: #0078d7; -fx-border-width: 3; -fx-border-radius: 5; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.5), 15, 0, 0, 0);");
-                enterTransition.playFromStart();
+                wrapper.setStyle(THUMB_HOVER_STYLE);
+                enter.playFromStart();
             });
-
             wrapper.setOnMouseExited(event -> {
-                wrapper.setStyle("-fx-border-color: #cccccc; -fx-border-width: 2; -fx-border-radius: 5; -fx-effect: null;");
-                exitTransition.playFromStart();
+                wrapper.setStyle(THUMB_STYLE);
+                exit.playFromStart();
             });
-
-            wrapper.setOnMouseClicked(event -> {
-                openImageInNewWindow(photo);
-            });
+            wrapper.setOnMouseClicked(event -> openImageInNewWindow(photo));
 
             galleryContainer.getChildren().add(wrapper);
-
         } catch (Exception e) {
-            System.err.println("Ошибка загрузки изображения: " + photo.getPath());
+            System.err.println("Не удалось показать фото: " + photo.getPath());
         }
     }
 
     private void openImageInNewWindow(Photo photo) {
         try {
-            Image fullImage = new Image(photo.getPath().toUri().toString(), 800, 600, true, true, true);
-            ImageView fullImageView = new ImageView(fullImage);
+            zoom = 1.0;
 
-            fullImageView.setPreserveRatio(true);
-            fullImageView.setFitWidth(800);
-            fullImageView.setFitHeight(600);
+            Image fullImage = new Image(photo.getPath().toUri().toString());
+            ImageView view = new ImageView(fullImage);
+            view.setPreserveRatio(true);
+            view.setFitWidth(800);
+            view.setFitHeight(600);
 
-            StringBuilder tagInfo = new StringBuilder();
-            tagInfo.append("Файл: ").append(photo.getName()).append("\n");
-            tagInfo.append("Размер: ").append((int)fullImage.getWidth()).append("x").append((int)fullImage.getHeight()).append("\n");
+            StackPane imagePane = new StackPane(view);
+            imagePane.setStyle(DARK_STYLE);
+            imagePane.setPrefSize(820, 620);
+            imagePane.setOnScroll(event -> {
+                double factor = event.getDeltaY() > 0 ? 1.1 : 1 / 1.1;
+                zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+                view.setScaleX(zoom);
+                view.setScaleY(zoom);
+                event.consume();
+            });
 
+            StringBuilder info = new StringBuilder();
+            info.append("Файл: ").append(photo.getName()).append('\n');
+            info.append("Путь: ").append(photo.getPath().toAbsolutePath()).append('\n');
+            info.append("Размер: ").append((int) fullImage.getWidth()).append(" x ").append((int) fullImage.getHeight());
             if (!photo.getCategories().isEmpty()) {
-                tagInfo.append("Категории: ");
-                photo.getCategories().forEach(cat -> tagInfo.append(cat).append(" "));
-                tagInfo.append("\n");
+                info.append("\nКатегории: ");
+                for (CATEGORIES category : photo.getCategories()) {
+                    info.append(category).append(' ');
+                }
             }
 
-            if (!photo.getWeather().isEmpty()) {
-                tagInfo.append("Погода: ");
-                photo.getWeather().forEach(w -> tagInfo.append(w).append(" "));
-            }
+            Label infoLabel = new Label(info.toString());
+            infoLabel.setStyle(INFO_STYLE);
+            infoLabel.setMaxWidth(Double.MAX_VALUE);
 
-            Label infoLabel = new Label(tagInfo.toString());
-            infoLabel.setStyle("-fx-text-fill: white; -fx-background-color: rgba(0,0,0,0.7); -fx-padding: 10; -fx-font-size: 14px;");
+            VBox root = new VBox(imagePane, infoLabel);
+            root.setAlignment(Pos.CENTER);
+            root.setStyle(ROOT_STYLE);
 
-            VBox root = new VBox(fullImageView, infoLabel);
-            root.setAlignment(javafx.geometry.Pos.CENTER);
-
-            Stage newStage = new Stage();
-            newStage.setTitle("Просмотр изображения");
-            newStage.setScene(new Scene(root));
-            newStage.show();
+            Stage stage = new Stage();
+            stage.setTitle(photo.getName());
+            stage.setScene(new Scene(root));
+            stage.show();
         } catch (Exception e) {
-            System.err.println("Не удалось открыть изображение в новом окне: " + photo.getPath());
+            showError("Ошибка", "Не удалось открыть изображение:\n" + photo.getPath());
         }
+    }
+
+    private void showError(String header, String content) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Ошибка");
+        alert.setHeaderText(header);
+        alert.setContentText(content);
+        alert.showAndWait();
     }
 }

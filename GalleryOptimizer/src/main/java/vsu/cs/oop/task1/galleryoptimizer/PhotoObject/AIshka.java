@@ -1,27 +1,63 @@
 package vsu.cs.oop.task1.galleryoptimizer.PhotoObject;
 
 import ai.onnxruntime.*;
-import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.CATEGORIES;
-import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Photo;
+import org.opencv.core.Core;
+import org.opencv.core.Mat;
+import org.opencv.core.MatOfByte;
+import org.opencv.core.MatOfFloat;
+import org.opencv.core.MatOfInt;
+import org.opencv.core.Size;
+import org.opencv.imgcodecs.Imgcodecs;
+import org.opencv.imgproc.Imgproc;
 
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
-public class AIshka {
+public class AIshka implements PhotoProcessor {
 
-    private static OrtEnvironment env;
-    private static OrtSession session;
-    private static List<String> classes;
-    private static boolean isInitialized = false;
+    private static final String MODEL_PATH = "models/yolov8n.onnx";
+    private static final String LABELS_PATH = "models/coco_labels.json";
+    private static final double SIMILARITY_THRESHOLD = 0.85;
 
-    public static void initialize(String modelPath, String labelsPath) {
-        if (isInitialized) return;
+    private static final Set<Category> DEFAULT_CATEGORIES = new HashSet<Category>(Arrays.asList(
+            new Category("Животные"),
+            new Category("Натюрморт"),
+            new Category("Люди"),
+            new Category("Локации")
+    ));
+
+    private OrtEnvironment env;
+    private OrtSession session;
+    private List<String> classes;
+    private boolean initialized;
+
+    private boolean openCvLoaded;
+
+    public AIshka() {
+        try {
+            nu.pattern.OpenCV.loadLocally();
+            openCvLoaded = true;
+        } catch (Throwable t) {
+            System.err.println("Не удалось загрузить OpenCV: " + t);
+        }
+    }
+
+    @Override
+    public boolean isAvailable() {
+        return Files.exists(Paths.get(MODEL_PATH));
+    }
+
+    @Override
+    public void initialize() {
+        if (initialized) return;
         try {
             env = OrtEnvironment.getEnvironment();
-            session = env.createSession(modelPath, new OrtSession.SessionOptions());
-            classes = loadLabelsFromJson(labelsPath);
-            isInitialized = true;
+            session = env.createSession(MODEL_PATH, new OrtSession.SessionOptions());
+            classes = loadLabelsFromJson(LABELS_PATH);
+            initialized = true;
             System.out.println("AIshka инициализирован через ONNX Runtime. Классов: " + classes.size());
         } catch (OrtException e) {
             System.err.println("Ошибка инициализации ONNX Runtime: " + e.getMessage());
@@ -29,10 +65,10 @@ public class AIshka {
         }
     }
 
-    private static List<String> loadLabelsFromJson(String jsonPath) {
+    private List<String> loadLabelsFromJson(String jsonPath) {
         try {
             String content = new String(Files.readAllBytes(Paths.get(jsonPath)));
-            List<String> labels = new ArrayList<>(Collections.nCopies(80, ""));
+            List<String> labels = new ArrayList<String>(Collections.nCopies(80, ""));
 
             java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("\"(\\d+)\\s*\":\\s*\"([^\"]+)\"");
             java.util.regex.Matcher matcher = pattern.matcher(content);
@@ -55,7 +91,7 @@ public class AIshka {
         }
     }
 
-    private static List<String> getCOCOFallbackLabels() {
+    private List<String> getCOCOFallbackLabels() {
         return Arrays.asList(
                 "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat",
                 "traffic light", "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat",
@@ -70,8 +106,9 @@ public class AIshka {
         );
     }
 
-    public static void classify(Photo photo) {
-        if (!isInitialized) return;
+    @Override
+    public void classify(Photo photo) {
+        if (!initialized) return;
 
         try {
             System.out.println("Обработка: " + photo.getName());
@@ -90,7 +127,7 @@ public class AIshka {
             float[][][][] inputData = preprocessImage(bufferedImage, 640, 640);
             OnnxTensor inputTensor = OnnxTensor.createTensor(env, inputData);
 
-            Map<String, OnnxTensor> inputs = new HashMap<>();
+            Map<String, OnnxTensor> inputs = new HashMap<String, OnnxTensor>();
             inputs.put("images", inputTensor);
 
             OrtSession.Result result = session.run(inputs);
@@ -101,7 +138,7 @@ public class AIshka {
 
             System.out.println("Размер выхода: " + predictions.length + "x" + predictions[0].length);
 
-            Set<String> detectedLabels = new HashSet<>();
+            Set<String> detectedLabels = new HashSet<String>();
             int numClasses = 80;
             int numPredictions = predictions[0].length;
 
@@ -141,7 +178,7 @@ public class AIshka {
         }
     }
 
-    private static float[][][][] preprocessImage(java.awt.image.BufferedImage img, int targetWidth, int targetHeight) {
+    private float[][][][] preprocessImage(java.awt.image.BufferedImage img, int targetWidth, int targetHeight) {
         java.awt.image.BufferedImage scaled = new java.awt.image.BufferedImage(
                 targetWidth, targetHeight, java.awt.image.BufferedImage.TYPE_INT_RGB
         );
@@ -169,43 +206,144 @@ public class AIshka {
         return data;
     }
 
-    private static void applyTags(Photo photo, Set<String> labels) {
-        Set<CATEGORIES> cats = mapToCategories(labels);
-
-        cats.forEach(photo::addCategory);
-
+    private void applyTags(Photo photo, Set<String> labels) {
+        Set<Category> cats = mapToCategories(labels);
+        for (Category category : cats) {
+            photo.addCategory(category);
+        }
         if (!cats.isEmpty()) {
             System.out.println("Теги: " + cats);
         }
     }
 
-    private static Set<CATEGORIES> mapToCategories(Set<String> labels) {
-        Set<CATEGORIES> result = new HashSet<>();
+    private Set<Category> mapToCategories(Set<String> labels) {
+        Set<Category> result = new HashSet<Category>();
 
         for (String label : labels) {
             boolean categorized = false;
 
             if (label.equals("person")) {
-                result.add(CATEGORIES.PEOPLE);
+                result.add(new Category("Люди"));
                 categorized = true;
             }
             if (label.matches(".*(dog|cat|bird|horse|sheep|cow|elephant|bear|zebra|giraffe).*")) {
-                result.add(CATEGORIES.ANIMAL);
+                result.add(new Category("Животные"));
                 categorized = true;
             }
             if (label.matches(".*(potted plant|vase|bottle|apple|orange|banana|cake|donut|pizza|sandwich|bowl|cup|fork|knife|spoon|wine glass).*")) {
-                result.add(CATEGORIES.NATURMORT);
+                result.add(new Category("Натюрморт"));
                 categorized = true;
             }
             if (!categorized) {
-                result.add(CATEGORIES.LOCATION);
+                result.add(new Category("Локации"));
             }
         }
 
         if (result.isEmpty()) {
-            result.add(CATEGORIES.LOCATION);
+            result.add(new Category("Локации"));
         }
 
         return result;
+    }
+
+    @Override
+    public List<List<Photo>> findSimilarPhotos(List<Photo> photos) {
+        if (!openCvLoaded) {
+            throw new IllegalStateException("OpenCV недоступен");
+        }
+
+        List<Photo> validPhotos = new ArrayList<Photo>();
+        List<Mat> histograms = new ArrayList<Mat>();
+
+        for (Photo photo : photos) {
+            Mat histogram = computeHistogram(photo.getPath());
+            if (histogram != null) {
+                validPhotos.add(photo);
+                histograms.add(histogram);
+            }
+        }
+
+        List<List<Photo>> similarGroups = new ArrayList<List<Photo>>();
+        try {
+            boolean[] processed = new boolean[validPhotos.size()];
+
+            for (int i = 0; i < validPhotos.size(); i++) {
+                if (processed[i]) continue;
+
+                List<Photo> group = new ArrayList<Photo>();
+                group.add(validPhotos.get(i));
+                processed[i] = true;
+
+                for (int j = i + 1; j < validPhotos.size(); j++) {
+                    if (processed[j]) continue;
+
+                    double similarity = compareHistograms(histograms.get(i), histograms.get(j));
+                    if (similarity >= SIMILARITY_THRESHOLD) {
+                        group.add(validPhotos.get(j));
+                        processed[j] = true;
+                    }
+                }
+
+                if (group.size() > 1) {
+                    similarGroups.add(group);
+                }
+            }
+        } finally {
+            for (Mat histogram : histograms) {
+                histogram.release();
+            }
+        }
+
+        return similarGroups;
+    }
+
+    private Mat computeHistogram(Path path) {
+        byte[] bytes;
+        try {
+            bytes = Files.readAllBytes(path);
+        } catch (IOException e) {
+            return null;
+        }
+
+        Mat img = Imgcodecs.imdecode(new MatOfByte(bytes), Imgcodecs.IMREAD_COLOR);
+        if (img.empty()) {
+            img.release();
+            return null;
+        }
+
+        Mat resized = new Mat();
+        Mat hsv = new Mat();
+        Mat hist = new Mat();
+        try {
+            Imgproc.resize(img, resized, new Size(256, 256));
+            Imgproc.cvtColor(resized, hsv, Imgproc.COLOR_BGR2HSV);
+            Imgproc.calcHist(
+                    Collections.singletonList(hsv),
+                    new MatOfInt(0, 1, 2),
+                    new Mat(),
+                    hist,
+                    new MatOfInt(8, 8, 8),
+                    new MatOfFloat(0, 180, 0, 256, 0, 256)
+            );
+            Core.normalize(hist, hist, 0, 1, Core.NORM_MINMAX);
+            return hist;
+        } finally {
+            img.release();
+            resized.release();
+            hsv.release();
+        }
+    }
+
+    private double compareHistograms(Mat hist1, Mat hist2) {
+        return Imgproc.compareHist(hist1, hist2, Imgproc.CV_COMP_CORREL);
+    }
+
+    @Override
+    public Set<Category> getCategories() {
+        Set<Category> categories = new HashSet<Category>();
+        for (Category category : DEFAULT_CATEGORIES) {
+            categories.add(new Category(category.getName()));
+        }
+        return categories;
     }
 }

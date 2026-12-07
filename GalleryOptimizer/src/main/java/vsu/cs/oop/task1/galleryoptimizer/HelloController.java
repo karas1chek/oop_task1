@@ -22,23 +22,22 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.AIshka;
-import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.CATEGORIES;
+import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Category;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Folder;
+import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Obrabotchik;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Photo;
+import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.PhotoProcessor;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class HelloController {
 
-    private static final String MODEL_PATH = "models/yolov8n.onnx";
-    private static final String LABELS_PATH = "models/coco_labels.json";
     private static final double HOVER_SCALE = 1.15;
     private static final double MIN_ZOOM = 1.0;
     private static final double MAX_ZOOM = 5.0;
@@ -54,18 +53,20 @@ public class HelloController {
     @FXML private Label welcomeText;
     @FXML private TextField pathTextField;
     @FXML private FlowPane galleryContainer;
+    @FXML private FlowPane categoryPane;
+    @FXML private TextField newCategoryField;
 
-    @FXML private CheckBox animalCheck;
-    @FXML private CheckBox naturmortCheck;
-    @FXML private CheckBox peopleCheck;
-    @FXML private CheckBox locationCheck;
-
+    private final PhotoProcessor processor = new AIshka();
     private final Obrabotchik obrabotchik = new Obrabotchik();
+    private final List<CheckBox> categoryChecks = new ArrayList<CheckBox>();
     private Folder mainfolder;
     private double zoom = 1.0;
 
     @FXML
     private void initialize() {
+        for (Category category : processor.getCategories()) {
+            addCategoryCheck(category.getName());
+        }
         setFilterDisabled(true);
     }
 
@@ -103,7 +104,7 @@ public class HelloController {
 
         Folder folder;
         try {
-            folder = obrabotchik.givePath(Path.of(rawPath.trim()));
+            folder = obrabotchik.givePath(Path.of(rawPath.trim()), processor);
         } catch (Exception e) {
             mainfolder = null;
             welcomeText.setText("Не удалось открыть папку");
@@ -129,29 +130,50 @@ public class HelloController {
     }
 
     private void startAiAnalysis(List<Photo> photos) {
-        if (!Files.exists(Paths.get(MODEL_PATH))) {
+        if (!processor.isAvailable()) {
             welcomeText.setText("Загружено: " + photos.size() + " — ИИ не найден");
             setFilterDisabled(false);
             return;
         }
 
-        Thread aiThread = new Thread(() -> {
-            try {
-                AIshka.initialize(MODEL_PATH, LABELS_PATH);
-                int total = photos.size();
-                for (int i = 0; i < total; i++) {
-                    AIshka.classify(photos.get(i));
-                    int current = i + 1;
-                    Platform.runLater(() -> welcomeText.setText("Анализ: " + current + "/" + total));
+        Thread aiThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    processor.initialize();
+                    int total = photos.size();
+                    for (int i = 0; i < total; i++) {
+                        processor.classify(photos.get(i));
+                        final int current = i + 1;
+                        Platform.runLater(new Runnable() {
+                            @Override
+                            public void run() {
+                                welcomeText.setText("Анализ: " + current + "/" + total);
+                            }
+                        });
+                    }
+                    Platform.runLater(new Runnable() {
+                        @Override
+                        public void run() {
+                            welcomeText.setText("Готово: " + total);
+                            addPhotosToGallery(photos);
+                        }
+                    });
+                } catch (Exception e) {
+                    Platform.runLater(new Runnable() {
+                        @Override
+                        public void run() {
+                            welcomeText.setText("Загружено: " + photos.size() + " — ИИ недоступен");
+                        }
+                    });
+                } finally {
+                    Platform.runLater(new Runnable() {
+                        @Override
+                        public void run() {
+                            setFilterDisabled(false);
+                        }
+                    });
                 }
-                Platform.runLater(() -> {
-                    welcomeText.setText("Готово: " + total);
-                    addPhotosToGallery(photos);
-                });
-            } catch (Exception e) {
-                Platform.runLater(() -> welcomeText.setText("Загружено: " + photos.size() + " — ИИ недоступен"));
-            } finally {
-                Platform.runLater(() -> setFilterDisabled(false));
             }
         });
         aiThread.setDaemon(true);
@@ -217,11 +239,34 @@ public class HelloController {
         }
     }
 
+    @FXML
+    private void onAddCategory() {
+        String name = newCategoryField.getText();
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+        String trimmed = name.trim();
+        for (CheckBox checkBox : categoryChecks) {
+            if (checkBox.getText().equalsIgnoreCase(trimmed)) {
+                newCategoryField.clear();
+                return;
+            }
+        }
+        addCategoryCheck(trimmed);
+        newCategoryField.clear();
+    }
+
+    private void addCategoryCheck(String name) {
+        CheckBox checkBox = new CheckBox(name);
+        checkBox.setOnAction(event -> onFilterChange());
+        categoryChecks.add(checkBox);
+        categoryPane.getChildren().add(checkBox);
+    }
+
     private void setFilterDisabled(boolean disabled) {
-        animalCheck.setDisable(disabled);
-        naturmortCheck.setDisable(disabled);
-        peopleCheck.setDisable(disabled);
-        locationCheck.setDisable(disabled);
+        for (CheckBox checkBox : categoryChecks) {
+            checkBox.setDisable(disabled);
+        }
     }
 
     private void addPhotosToGallery(List<Photo> photos) {
@@ -235,11 +280,12 @@ public class HelloController {
     private void onFilterChange() {
         if (mainfolder == null) return;
 
-        Set<CATEGORIES> selected = new HashSet<>();
-        if (animalCheck.isSelected()) selected.add(CATEGORIES.ANIMAL);
-        if (naturmortCheck.isSelected()) selected.add(CATEGORIES.NATURMORT);
-        if (peopleCheck.isSelected()) selected.add(CATEGORIES.PEOPLE);
-        if (locationCheck.isSelected()) selected.add(CATEGORIES.LOCATION);
+        Set<Category> selected = new HashSet<Category>();
+        for (CheckBox checkBox : categoryChecks) {
+            if (checkBox.isSelected()) {
+                selected.add(new Category(checkBox.getText()));
+            }
+        }
 
         List<Photo> filtered = mainfolder.filterByTags(selected);
         addPhotosToGallery(filtered);
@@ -310,8 +356,8 @@ public class HelloController {
             info.append("Размер: ").append((int) fullImage.getWidth()).append(" x ").append((int) fullImage.getHeight());
             if (!photo.getCategories().isEmpty()) {
                 info.append("\nКатегории: ");
-                for (CATEGORIES category : photo.getCategories()) {
-                    info.append(category).append(' ');
+                for (Category category : photo.getCategories()) {
+                    info.append(category.getName()).append(' ');
                 }
             }
 

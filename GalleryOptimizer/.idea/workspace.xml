@@ -4,20 +4,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="914405bd-96c6-4466-b3ce-e298acbd7bd9" name="Changes" comment="ubgraiding container and a lil okno">
-      <change afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" afterDir="false" />
+    <list default="true" id="914405bd-96c6-4466-b3ce-e298acbd7bd9" name="Changes" comment="adding yolo and praying it works">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/module-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/module-info.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloApplication.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloApplication.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/Launcher.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/Obrabotchik.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/Obrabotchik.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/CATEGORIES.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/CATEGORIES.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/Obrabotchik.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/CATEGORIES.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Folder.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Folder.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/MetaData.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Photo.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Photo.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/WEATHER.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/vsu/cs/oop/task1/galleryoptimizer/hello-view.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/vsu/cs/oop/task1/galleryoptimizer/hello-view.fxml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -76,6 +70,8 @@
   &quot;keyToString&quot;: {
     &quot;Application.HelloApplication.executor&quot;: &quot;Run&quot;,
     &quot;Application.Launcher.executor&quot;: &quot;Run&quot;,
+    &quot;Maven.GalleryOptimizer [clean].executor&quot;: &quot;Run&quot;,
+    &quot;Maven.GalleryOptimizer [package].executor&quot;: &quot;Run&quot;,
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
@@ -135,12 +131,32 @@
       <option name="project" value="LOCAL" />
       <updated>1793654403720</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="adding yolo and praying it works">
+      <option name="closed" value="true" />
+      <created>1795434117098</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1795434117098</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="added enums and start of writing main classes" />
     <MESSAGE value="ubgraiding container and a lil okno" />
-    <option name="LAST_COMMIT_MESSAGE" value="ubgraiding container and a lil okno" />
+    <MESSAGE value="adding yolo and praying it works" />
+    <option name="LAST_COMMIT_MESSAGE" value="adding yolo and praying it works" />
   </component>
 </project>

@@ -26,7 +26,8 @@ import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Category;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Folder;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Obrabotchik;
 import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.Photo;
-import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.PhotoProcessor;
+import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.PhotoClassifier;
+import vsu.cs.oop.task1.galleryoptimizer.PhotoObject.SimilarPhotoFinder;
 
 import java.io.File;
 import java.io.IOException;
@@ -54,17 +55,23 @@ public class HelloController {
     @FXML private TextField pathTextField;
     @FXML private FlowPane galleryContainer;
     @FXML private FlowPane categoryPane;
-    @FXML private TextField newCategoryField;
 
-    private final PhotoProcessor processor = new AIshka();
+    private final PhotoClassifier classifier;
+    private final SimilarPhotoFinder similarPhotoFinder;
     private final Obrabotchik obrabotchik = new Obrabotchik();
     private final List<CheckBox> categoryChecks = new ArrayList<CheckBox>();
     private Folder mainfolder;
     private double zoom = 1.0;
 
+    public HelloController() {
+        AIshka ai = new AIshka();
+        this.classifier = ai;
+        this.similarPhotoFinder = ai;
+    }
+
     @FXML
     private void initialize() {
-        for (Category category : processor.getCategories()) {
+        for (Category category : classifier.getCategories()) {
             addCategoryCheck(category.getName());
         }
         setFilterDisabled(true);
@@ -99,18 +106,21 @@ public class HelloController {
         }
 
         galleryContainer.getChildren().clear();
+        for (CheckBox checkBox : categoryChecks) {
+            checkBox.setSelected(false);
+        }
         setFilterDisabled(true);
         welcomeText.setText("Чтение файлов...");
 
         Folder folder;
         try {
-            folder = obrabotchik.givePath(Path.of(rawPath.trim()), processor);
+            folder = obrabotchik.givePath(Path.of(rawPath.trim()), similarPhotoFinder);
         } catch (Exception e) {
             mainfolder = null;
             welcomeText.setText("Не удалось открыть папку");
             showError("Не удалось загрузить папку",
                     "Проверьте правильность указанного пути:\n" + rawPath);
-            setFilterDisabled(false);
+            setFilterDisabled(true);
             return;
         }
 
@@ -119,7 +129,7 @@ public class HelloController {
 
         if (photos.isEmpty()) {
             welcomeText.setText("В выбранной папке нет изображений");
-            setFilterDisabled(false);
+            setFilterDisabled(true);
             return;
         }
 
@@ -132,7 +142,7 @@ public class HelloController {
     private void startAiAnalysis(List<Photo> photos) {
         if (!processor.isAvailable()) {
             welcomeText.setText("Загружено: " + photos.size() + " — ИИ не найден");
-            setFilterDisabled(false);
+            setFilterDisabled(true);
             return;
         }
 
@@ -142,8 +152,13 @@ public class HelloController {
                 try {
                     processor.initialize();
                     int total = photos.size();
+                    boolean classified = false;
                     for (int i = 0; i < total; i++) {
-                        processor.classify(photos.get(i));
+                        Photo photo = photos.get(i);
+                        processor.classify(photo);
+                        if (!photo.getCategories().isEmpty()) {
+                            classified = true;
+                        }
                         final int current = i + 1;
                         Platform.runLater(new Runnable() {
                             @Override
@@ -152,11 +167,17 @@ public class HelloController {
                             }
                         });
                     }
+                    final boolean hasCategories = classified;
                     Platform.runLater(new Runnable() {
                         @Override
                         public void run() {
-                            welcomeText.setText("Готово: " + total);
-                            addPhotosToGallery(photos);
+                            if (hasCategories) {
+                                welcomeText.setText("Готово: " + total);
+                                addPhotosToGallery(photos);
+                            } else {
+                                welcomeText.setText("Загружено: " + total + " — ИИ недоступен");
+                            }
+                            setFilterDisabled(!hasCategories);
                         }
                     });
                 } catch (Exception e) {
@@ -164,13 +185,7 @@ public class HelloController {
                         @Override
                         public void run() {
                             welcomeText.setText("Загружено: " + photos.size() + " — ИИ недоступен");
-                        }
-                    });
-                } finally {
-                    Platform.runLater(new Runnable() {
-                        @Override
-                        public void run() {
-                            setFilterDisabled(false);
+                            setFilterDisabled(true);
                         }
                     });
                 }
@@ -192,13 +207,12 @@ public class HelloController {
             Parent root = loader.load();
 
             DuplicatesController controller = loader.getController();
+            controller.setMainFolder(mainfolder);
 
             Stage stage = new Stage();
             stage.setTitle("Поиск похожих фотографий");
             stage.setScene(new Scene(root));
             stage.show();
-
-            controller.setMainFolder(mainfolder);
         } catch (Exception e) {
             showError("Ошибка", "Не удалось открыть окно поиска похожих фотографий.");
         }
@@ -213,7 +227,10 @@ public class HelloController {
 
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle("Папка для фотографий по категориям");
-        chooser.setInitialDirectory(mainfolder.getPath().toFile());
+        File initialDirectory = mainfolder.getPath().toFile();
+        if (initialDirectory.isDirectory()) {
+            chooser.setInitialDirectory(initialDirectory);
+        }
 
         File chosen = chooser.showDialog(pathTextField.getScene().getWindow());
         if (chosen == null) return;
@@ -237,23 +254,6 @@ public class HelloController {
         } catch (IOException e) {
             showError("Ошибка", "Не удалось распределить фотографии.");
         }
-    }
-
-    @FXML
-    private void onAddCategory() {
-        String name = newCategoryField.getText();
-        if (name == null || name.trim().isEmpty()) {
-            return;
-        }
-        String trimmed = name.trim();
-        for (CheckBox checkBox : categoryChecks) {
-            if (checkBox.getText().equalsIgnoreCase(trimmed)) {
-                newCategoryField.clear();
-                return;
-            }
-        }
-        addCategoryCheck(trimmed);
-        newCategoryField.clear();
     }
 
     private void addCategoryCheck(String name) {

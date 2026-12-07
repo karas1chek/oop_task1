@@ -37,6 +37,25 @@
             <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>vsu.cs.oop.task1</groupId>
+            <artifactId>PhotoObject</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../PhotoObject/target/PhotoObject-1.0-SNAPSHOT.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.openpnp</groupId>
+            <artifactId>opencv</artifactId>
+            <version>4.9.0-0</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>1.18.0</version>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -59,9 +78,7 @@
 
                         <id>default-cli</id>
                         <configuration>
-                            <mainClass>
-                                vsu.cs.oop.task1.galleryoptimizer/vsu.cs.oop.task1.galleryoptimizer.HelloApplication
-                            </mainClass>
+                            <mainClass>vsu.cs.oop.task1.galleryoptimizer.Launcher</mainClass>
                             <launcher>app</launcher>
                             <jlinkZipName>app</jlinkZipName>
                             <jlinkImageName>app</jlinkImageName>

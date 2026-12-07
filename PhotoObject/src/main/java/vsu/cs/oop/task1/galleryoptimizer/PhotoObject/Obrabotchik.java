@@ -8,12 +8,12 @@ import java.util.stream.Stream;
 
 public class Obrabotchik {
 
-    public Folder givePath(Path pathToMainFolder, PhotoProcessor processor) {
+    public Folder givePath(Path pathToMainFolder, SimilarPhotoFinder similarPhotoFinder) {
         if (pathToMainFolder == null || !Files.isDirectory(pathToMainFolder)) {
             throw new IllegalArgumentException("Указанный путь не является папкой: " + pathToMainFolder);
         }
 
-        Folder mainfolder = new Folder(pathToMainFolder, processor);
+        Folder mainfolder = new Folder(pathToMainFolder, similarPhotoFinder);
         try (Stream<Path> content = Files.list(pathToMainFolder)) {
             content.filter(p -> Files.isRegularFile(p) && isImage(p))
                     .forEach(mainfolder::add);
@@ -46,14 +46,8 @@ public class Obrabotchik {
 
     private String categoryFolder(Photo photo) {
         Set<Category> categories = photo.getCategories();
-        Category[] priority = new Category[] {
-                new Category("Животные"),
-                new Category("Натюрморт"),
-                new Category("Люди"),
-                new Category("Локации")
-        };
 
-        for (Category category : priority) {
+        for (Category category : Category.DEFAULT_ORDER) {
             if (categories.contains(category)) {
                 return category.getName();
             }
@@ -63,7 +57,7 @@ public class Obrabotchik {
             return category.getName();
         }
 
-        return "Прочее";
+        return Category.OTHER_FOLDER_NAME;
     }
 
     private boolean isImage(Path path) {

@@ -11,18 +11,13 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
-public class AIshka implements PhotoProcessor {
+public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
 
     private static final String MODEL_PATH = "models/yolov8n.onnx";
     private static final String LABELS_PATH = "models/coco_labels.json";
     private static final double SIMILARITY_THRESHOLD = 0.85;
 
-    private static final Set<Category> DEFAULT_CATEGORIES = new HashSet<Category>(Arrays.asList(
-            new Category("Животные"),
-            new Category("Натюрморт"),
-            new Category("Люди"),
-            new Category("Локации")
-    ));
+    private static final Set<Category> DEFAULT_CATEGORIES = new HashSet<Category>(Category.DEFAULT_ORDER);
 
     private OrtEnvironment env;
     private OrtSession session;
@@ -218,24 +213,24 @@ public class AIshka implements PhotoProcessor {
             boolean categorized = false;
 
             if (label.equals("person")) {
-                result.add(new Category("Люди"));
+                result.add(Category.PEOPLE);
                 categorized = true;
             }
             if (label.matches(".*(dog|cat|bird|horse|sheep|cow|elephant|bear|zebra|giraffe).*")) {
-                result.add(new Category("Животные"));
+                result.add(Category.ANIMALS);
                 categorized = true;
             }
             if (label.matches(".*(potted plant|vase|bottle|apple|orange|banana|cake|donut|pizza|sandwich|bowl|cup|fork|knife|spoon|wine glass).*")) {
-                result.add(new Category("Натюрморт"));
+                result.add(Category.STILL_LIFE);
                 categorized = true;
             }
             if (!categorized) {
-                result.add(new Category("Локации"));
+                result.add(Category.LOCATIONS);
             }
         }
 
         if (result.isEmpty()) {
-            result.add(new Category("Локации"));
+            result.add(Category.LOCATIONS);
         }
 
         return result;
@@ -339,6 +334,6 @@ public class AIshka implements PhotoProcessor {
         for (Category category : DEFAULT_CATEGORIES) {
             categories.add(new Category(category.getName()));
         }
-        return categories;
+        return Collections.unmodifiableSet(categories);
     }
 }

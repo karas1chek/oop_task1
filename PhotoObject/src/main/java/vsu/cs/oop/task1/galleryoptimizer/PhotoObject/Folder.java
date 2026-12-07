@@ -9,12 +9,12 @@ import java.util.Set;
 public class Folder {
     private final Path path;
     private final List<Photo> contains;
-    private PhotoProcessor processor;
+    private SimilarPhotoFinder similarPhotoFinder;
 
-    public Folder(Path path, PhotoProcessor processor) {
+    public Folder(Path path, SimilarPhotoFinder similarPhotoFinder) {
         this.path = path;
         this.contains = new ArrayList<Photo>();
-        this.processor = processor;
+        this.similarPhotoFinder = similarPhotoFinder;
     }
 
     public void add(Path path) {
@@ -38,21 +38,21 @@ public class Folder {
         return path;
     }
 
-    public PhotoProcessor getProcessor() {
-        return processor;
+    public SimilarPhotoFinder getSimilarPhotoFinder() {
+        return similarPhotoFinder;
     }
 
-    public void setProcessor(PhotoProcessor processor) {
-        this.processor = processor;
+    public void setSimilarPhotoFinder(SimilarPhotoFinder similarPhotoFinder) {
+        this.similarPhotoFinder = similarPhotoFinder;
     }
 
     public List<List<Photo>> findSimilarPhotos() {
-        return processor.findSimilarPhotos(contains);
+        return similarPhotoFinder.findSimilarPhotos(contains);
     }
 
     public List<Photo> filterByTags(Set<Category> selectedCategories) {
         if (selectedCategories.isEmpty()) {
-            return new ArrayList<Photo>(contains);
+            return Collections.unmodifiableList(new ArrayList<Photo>(contains));
         }
 
         List<Photo> filtered = new ArrayList<Photo>();
@@ -69,6 +69,6 @@ public class Folder {
                 filtered.add(photo);
             }
         }
-        return filtered;
+        return Collections.unmodifiableList(filtered);
     }
 }

@@ -5,20 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="914405bd-96c6-4466-b3ce-e298acbd7bd9" name="Changes" comment="changing structure and adding implemention">
-      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/module-info.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Folder.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Photo.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/vsu/cs/oop/task1/galleryoptimizer/hello-view.fxml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/vsu/cs/oop/task1/galleryoptimizer/hello-view.fxml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" beforeDir="false" afterPath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Category.java" beforeDir="false" afterPath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Category.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Folder.java" beforeDir="false" afterPath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Folder.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Obrabotchik.java" beforeDir="false" afterPath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/Obrabotchik.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/PhotoProcessor.java" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -153,7 +141,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796659760315</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="changing structure and adding implemention">
+      <option name="closed" value="true" />
+      <created>1796675069556</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1796675069556</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">

@@ -140,7 +140,7 @@ public class HelloController {
     }
 
     private void startAiAnalysis(List<Photo> photos) {
-        if (!processor.isAvailable()) {
+        if (!classifier.isAvailable()) {
             welcomeText.setText("Загружено: " + photos.size() + " — ИИ не найден");
             setFilterDisabled(true);
             return;
@@ -150,12 +150,12 @@ public class HelloController {
             @Override
             public void run() {
                 try {
-                    processor.initialize();
+                    classifier.initialize();
                     int total = photos.size();
                     boolean classified = false;
                     for (int i = 0; i < total; i++) {
                         Photo photo = photos.get(i);
-                        processor.classify(photo);
+                        classifier.classify(photo);
                         if (!photo.getCategories().isEmpty()) {
                             classified = true;
                         }

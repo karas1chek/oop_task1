@@ -7,6 +7,7 @@
     <list default="true" id="914405bd-96c6-4466-b3ce-e298acbd7bd9" name="Changes" comment="changing structure and adding implemention">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" beforeDir="false" afterPath="$PROJECT_DIR$/../PhotoObject/src/main/java/vsu/cs/oop/task1/galleryoptimizer/PhotoObject/AIshka.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -169,5 +170,16 @@
     <MESSAGE value="adding yolo and praying it works" />
     <MESSAGE value="changing structure and adding implemention" />
     <option name="LAST_COMMIT_MESSAGE" value="changing structure and adding implemention" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/src/main/java/vsu/cs/oop/task1/galleryoptimizer/HelloController.java</url>
+          <line>71</line>
+          <option name="timeStamp" value="1" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
   </component>
 </project>

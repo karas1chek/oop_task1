@@ -70,7 +70,7 @@ public class HelloController {
     }
 
     @FXML
-    private void initialize() {
+   private void initialize() {
         for (Category category : classifier.getCategories()) {
             addCategoryCheck(category.getName());
         }
@@ -150,13 +150,13 @@ public class HelloController {
             @Override
             public void run() {
                 try {
-                    classifier.initialize();
+
                     int total = photos.size();
                     boolean classified = false;
                     for (int i = 0; i < total; i++) {
                         Photo photo = photos.get(i);
-                        classifier.classify(photo);
-                        if (!photo.getCategories().isEmpty()) {
+                        Set<Category> foundCategories = classifier.classify(photo);
+                        if (!foundCategories.isEmpty()) {
                             classified = true;
                         }
                         final int current = i + 1;
@@ -175,7 +175,7 @@ public class HelloController {
                                 welcomeText.setText("Готово: " + total);
                                 addPhotosToGallery(photos);
                             } else {
-                                welcomeText.setText("Загружено: " + total + " — ИИ недоступен");
+                                welcomeText.setText("Загружено: " + total + " — ИИ недоступен :(");
                             }
                             setFilterDisabled(!hasCategories);
                         }

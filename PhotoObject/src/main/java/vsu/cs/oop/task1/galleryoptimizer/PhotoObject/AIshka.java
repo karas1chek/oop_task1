@@ -23,6 +23,7 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
     private OrtSession session;
     private List<String> classes;
     private boolean initialized;
+    private boolean initializationFailed;
 
     private boolean openCvLoaded;
 
@@ -40,18 +41,19 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
         return Files.exists(Paths.get(MODEL_PATH));
     }
 
-    @Override
-    public void initialize() {
-        if (initialized) return;
+    private synchronized void ensureInitialized() {
+        if (initialized || initializationFailed) {
+            return;
+        }
         try {
             env = OrtEnvironment.getEnvironment();
             session = env.createSession(MODEL_PATH, new OrtSession.SessionOptions());
             classes = loadLabelsFromJson(LABELS_PATH);
             initialized = true;
             System.out.println("AIshka инициализирован через ONNX Runtime. Классов: " + classes.size());
-        } catch (OrtException e) {
+        } catch (Exception e) {
+            initializationFailed = true;
             System.err.println("Ошибка инициализации ONNX Runtime: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -97,8 +99,11 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
     }
 
     @Override
-    public void classify(Photo photo) {
-        if (!initialized) return;
+    public Set<Category> classify(Photo photo) {
+        ensureInitialized();
+        if (!initialized) {
+            return Collections.emptySet();
+        }
 
         try {
             System.out.println("Обработка: " + photo.getName());
@@ -111,7 +116,7 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
 
             if (bufferedImage == null) {
                 System.err.println("Не удалось декодировать изображение: " + photo.getName());
-                return;
+                return Collections.emptySet();
             }
 
             float[][][][] inputData = preprocessImage(bufferedImage, 640, 640);
@@ -157,14 +162,16 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
                 System.out.println("Объекты не найдены");
             }
 
-            applyTags(photo, detectedLabels);
+            Set<Category> categories = applyTags(photo, detectedLabels);
 
             inputTensor.close();
             result.close();
 
+            return categories;
+
         } catch (Exception e) {
             System.err.println("Ошибка обработки фото: " + photo.getPath());
-            e.printStackTrace();
+            return Collections.emptySet();
         }
     }
 
@@ -196,7 +203,7 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
         return data;
     }
 
-    private void applyTags(Photo photo, Set<String> labels) {
+    private Set<Category> applyTags(Photo photo, Set<String> labels) {
         Set<Category> cats = mapToCategories(labels);
         for (Category category : cats) {
             photo.addCategory(category);
@@ -204,6 +211,7 @@ public class AIshka implements PhotoClassifier, SimilarPhotoFinder {
         if (!cats.isEmpty()) {
             System.out.println("Теги: " + cats);
         }
+        return Collections.unmodifiableSet(cats);
     }
 
     private Set<Category> mapToCategories(Set<String> labels) {
